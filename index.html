@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSV Lupa</title>
+<style>
+*{box-sizing:border-box}body{margin:6vh auto;padding:0 5%;max-width:980px;background:#f4f6f0;color:#153a35;font:17px/1.5 system-ui}
+header,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong{letter-spacing:2px}small{color:#36695c}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;line-height:1.1;margin:48px 0 14px}
+textarea,article{background:white;border:1px solid #ccd9d1;border-radius:14px;width:100%;padding:20px;margin:18px 0;overflow:auto}
+textarea{font:16px/1.6 monospace;resize:vertical}button,select,label.file{font:inherit;border:1px solid #acc1b7;border-radius:9px;padding:9px 14px;cursor:pointer;background:white;color:inherit}
+button{background:#10594b;color:white}button:hover{background:#08382f}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px;border-bottom:1px solid #dae4dd;white-space:pre-wrap}th{background:#e5f3e7}li{color:#953d14}h2{font-size:20px;margin:0}
+</style>
+<header><strong>◉ CSV LUPA</strong><small>Procesare locală · Fără încărcare pe server</small></header>
+<h1>Verifică un fișier CSV</h1>
+<p>Alege un fișier UTF-8 sau lipește datele mai jos. Primul rând conține numele coloanelor.</p>
+<section><input type="file" id="file" accept=".csv,.txt,.tsv" aria-label="Alege fișier"><label>Separator <select id="sep"><option value=",">Virgulă</option><option value=";">Punct și virgulă</option><option value="tab">Tab</option></select></label></section>
+<textarea id="data" rows="6" aria-label="Date CSV" spellcheck="false">Carte,Autor,An
+Luna albastră,Ana Marin,2024
+Insula verde,,2022
+Luna albastră,Ana Marin,2024
+Pădurea de hârtie,Ion Vlad</textarea>
+<section><small id="status">Exemplu fictiv · Bibliotecă</small><button id="run">Verifică datele →</button></section>
+<article aria-live="polite" id="report"></article>
+<script src="csv.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function run(){
+ const sep=el('sep').value
+ const {rows,issues}=inspectCSV(el('data').value,sep==='tab'?'\t':sep)
+ const out=el('report');out.replaceChildren()
+ add(out,'h2',Math.max(0,rows.length-1)+' înregistrări · '+(rows[0]?.length||0)+' coloane · '+issues.length+' avertismente')
+ const list=add(out,'ul','')
+ issues.slice(0,100).forEach(i=>add(list,'li',i))
+ if(issues.length>100)add(out,'p','Sunt afișate primele 100 de avertismente.')
+ const t=add(out,'table','')
+ rows.slice(0,11).forEach((r,i)=>{const tr=add(t,'tr','');r.slice(0,30).forEach(v=>add(tr,i?'td':'th',v||'—'))})
+ if(rows.length>11||rows.some(r=>r.length>30))add(out,'small','Previzualizare limitată la 10 înregistrări și 30 de coloane.')
+}
+el('run').onclick=el('sep').onchange=run
+el('data').oninput=()=>{el('status').textContent='Date editate';el('report').replaceChildren()}
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ if(f.size>1000000){alert('Alege un fișier de maximum 1 MB.');return}
+ el('data').value=await f.text();el('status').textContent=f.name
+ if(/\.tsv$/i.test(f.name))el('sep').value='tab'
+ run()
+}
+run()
+</script></html>
